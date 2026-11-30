@@ -3301,3 +3301,140 @@ a { text-underline-offset: 3px; }
   #screen-admin .pos-checkout-fields{grid-template-columns:minmax(0,1fr)}
   #screen-admin .pos-customer-address-field{grid-column:auto}
 }
+
+
+/* POS v4 — polished cashier workspace, visual-only overrides */
+#screen-admin .pos-workspace-topbar{
+  position:relative;gap:16px;padding:14px 18px;border:1px solid #d9eaf5;
+  border-radius:17px;background:linear-gradient(115deg,#fff 0%,#f7fbff 100%);
+  box-shadow:0 8px 24px rgba(22,86,125,.065);
+}
+#screen-admin .pos-workspace-brand-icon{
+  width:48px;height:48px;flex-basis:48px;border-radius:14px;
+  background:linear-gradient(145deg,#dff4ff,#c7eaff);color:#087db5;
+  box-shadow:inset 0 0 0 1px #c5e8fa;
+}
+#screen-admin .pos-workspace-brand strong{font-size:1rem;color:#183c56}
+#screen-admin .pos-workspace-brand small{font-size:.64rem;color:#7190a5;letter-spacing:.16em}
+#screen-admin .pos-workspace-actions{gap:7px}
+#screen-admin .pos-workspace-actions button{
+  min-height:41px;padding:8px 12px;border-radius:11px;
+  border-color:#dceaf3;background:#fff;color:#45677e;
+  box-shadow:0 2px 5px rgba(24,73,102,.035);
+  transition:transform .16s ease,box-shadow .16s ease,background .16s ease;
+}
+#screen-admin .pos-workspace-actions button:hover{
+  transform:translateY(-1px);box-shadow:0 5px 12px rgba(24,73,102,.09);
+}
+#screen-admin .pos-workspace-actions .pos-view-tab{background:#f4f9fc;color:#47677d}
+#screen-admin .pos-workspace-actions .pos-view-tab[data-pos-view="sale"]{border-color:#c9e9f8;background:#edf8fe;color:#087eb6}
+#screen-admin .pos-workspace-actions .pos-view-tab[data-pos-view="sale"].active{
+  border-color:#1689c1;background:linear-gradient(135deg,#168fc9,#0876ad);color:#fff;
+  box-shadow:0 5px 13px rgba(8,126,181,.2);
+}
+#screen-admin .pos-workspace-actions .pos-view-tab[data-pos-view="reports"]{border-color:#e2dcfb;background:#f8f6ff;color:#7256b5}
+#screen-admin .pos-workspace-actions .pos-view-tab[data-pos-view="reports"].active{
+  border-color:#8066c7;background:linear-gradient(135deg,#8b72d1,#7055b5);color:#fff;
+  box-shadow:0 5px 13px rgba(112,85,181,.18);
+}
+#screen-admin .pos-workspace-actions .pos-workspace-site-btn{
+  border-color:#cdeee5;background:#effbf7;color:#16846b;
+}
+#screen-admin .pos-workspace-actions .pos-workspace-site-btn:first-of-type{
+  border-color:#dce8f2;background:#f6f9fc;color:#537086;
+}
+#screen-admin .pos-workspace-actions .pos-workspace-language-btn{
+  border-color:#e3e8ef;background:#f8fafc;color:#526a7b;
+}
+#screen-admin .pos-workspace-actions .pos-workspace-exit-btn{
+  border-color:#f5d9dc;background:#fff5f5;color:#c64f5d;
+}
+#screen-admin #pos-sale-view .pos-page-heading{
+  position:relative;overflow:hidden;padding:18px 21px;border-color:#d7eaf6;
+  background:linear-gradient(110deg,#fff 0%,#f2faff 72%,#eaf7ff 100%);
+}
+#screen-admin #pos-sale-view .pos-page-heading:after{
+  content:"";position:absolute;inset-inline-end:0;top:0;bottom:0;width:5px;
+  background:linear-gradient(180deg,#25a5dc,#55c5b2);
+}
+#screen-admin #pos-sale-view .pos-heading-icon{
+  width:52px;height:52px;flex-basis:52px;border-radius:15px;
+  background:linear-gradient(145deg,#dff4ff,#c9eaff);color:#087eb6;
+}
+#screen-admin #pos-sale-view .pos-eyebrow,
+#screen-admin .pos-today-overview-kicker{display:block;color:#2695c6;font-size:.63rem;font-weight:900;letter-spacing:.12em}
+#screen-admin #pos-sale-view .pos-page-heading h2{font-size:1.22rem;color:#173d58}
+#screen-admin #pos-sale-view .pos-page-heading p{font-size:.81rem;color:#71889a}
+#screen-admin .pos-today-overview{
+  padding:14px 16px;border-color:#dcebf4;border-radius:15px;
+  background:linear-gradient(135deg,#f7fbfe,#fff);
+}
+#screen-admin .pos-today-overview-heading{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-bottom:10px}
+#screen-admin .pos-today-overview-heading h3{font-size:.9rem;color:#34566d}
+#screen-admin .pos-today-kpis{gap:10px}
+#screen-admin .pos-today-kpi{min-height:76px;padding:12px 14px;border-radius:13px;border-color:#e0edf4}
+#screen-admin .pos-today-kpi-sales .pos-today-kpi-icon{background:#e8f6ff!important;color:#1689c1!important}
+#screen-admin .pos-today-kpi-profit .pos-today-kpi-icon{background:#e9f9f2!important;color:#15966f!important}
+#screen-admin .pos-today-kpi strong{font-size:1.15rem;color:#1b4059}
+#screen-admin .pos-customer-panel{padding:15px 17px;border-radius:14px;background:#fff}
+#screen-admin .pos-customer-fields-heading i{background:#eaf6fd;color:#1688bd}
+#screen-admin .pos-products-panel,#screen-admin .pos-cart-panel{
+  border-color:#dce9f1;border-radius:15px;box-shadow:0 5px 18px rgba(25,73,101,.045);
+}
+#screen-admin .pos-products-panel{padding:18px}
+#screen-admin .pos-cart-panel{padding:18px;border-top:3px solid #28a4d5}
+#screen-admin .pos-panel-heading{padding-bottom:12px}
+#screen-admin .pos-products-panel .pos-panel-icon{background:#eaf7ff;color:#1689c1}
+#screen-admin .pos-cart-panel .pos-panel-icon{background:#eaf9f4;color:#16936e}
+#screen-admin .pos-search-wrap{border-color:#d9e9f2;background:#f9fcfe}
+#screen-admin .pos-search-wrap:focus-within{border-color:#63b8dc;box-shadow:0 0 0 3px rgba(48,160,207,.11)}
+#screen-admin .pos-category-chip{border-radius:20px;background:#fff}
+#screen-admin .pos-category-chip.active{border-color:#65b9dc;background:#eaf7fd;color:#087eb6}
+#screen-admin .pos-product-card{
+  position:relative;border-color:#e1ebf1!important;border-radius:13px!important;
+  background:#fff!important;box-shadow:0 2px 7px rgba(31,78,105,.035)!important;
+}
+#screen-admin .pos-product-card:hover{
+  border-color:#91cde5!important;background:#fafdff!important;
+  box-shadow:0 7px 16px rgba(24,117,160,.09)!important;transform:translateY(-2px);
+}
+#screen-admin .pos-product-image{border-radius:10px;background:#f4f9fc}
+#screen-admin .pos-product-card strong{color:#2b4b60;font-size:.8rem}
+#screen-admin .pos-product-card small{color:#1385b6}
+#screen-admin .pos-cart-line{padding:12px 0}
+#screen-admin .pos-qty-button{border-color:#d7e8f1;background:#f4f9fc;color:#28708f}
+#screen-admin .pos-cart-line-actions .pos-qty-button:last-child{border-color:#cdece1;background:#effaf5;color:#16896c}
+#screen-admin .pos-total{
+  border-color:#bfe4f2;background:linear-gradient(110deg,#eef9ff,#f3fbff);
+  color:#0878a9;border-radius:12px;
+}
+#screen-admin .pos-submit-button{
+  min-height:50px;border:1px solid #087eaf!important;border-radius:12px;
+  background:linear-gradient(120deg,#1596ca,#0879ad)!important;
+  color:#fff!important;box-shadow:0 6px 14px rgba(8,126,181,.17)!important;
+  font-size:.88rem!important;
+}
+#screen-admin .pos-submit-button:hover{background:linear-gradient(120deg,#0e88bb,#066b9d)!important;transform:translateY(-1px)}
+#screen-admin #pos-reports-view{border-color:#e2def4;border-radius:15px;box-shadow:0 5px 18px rgba(63,52,110,.045)}
+#screen-admin #pos-reports-view .stat-card{border-radius:12px;border-color:#e4eaf0}
+#screen-admin #pos-reports-view .stat-card:nth-child(1){border-top:3px solid #269bcf}
+#screen-admin #pos-reports-view .stat-card:nth-child(2){border-top:3px solid #8a70c8}
+#screen-admin #pos-reports-view .stat-card:nth-child(3){border-top:3px solid #24a47c}
+#screen-admin .pos-invoice-search input{border-color:#dce8ef!important;background:#fbfdfe!important}
+#screen-admin .pos-history-panel .pos-panel-heading{border-color:#eceaf5}
+@media(max-width:760px){
+  #screen-admin .pos-workspace-topbar{display:flex;flex-direction:column;align-items:stretch;gap:10px;padding:12px}
+  #screen-admin .pos-workspace-brand{justify-content:center}
+  #screen-admin .pos-workspace-actions{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));justify-content:stretch}
+  #screen-admin .pos-workspace-actions button{width:100%;min-width:0;padding:8px 7px;font-size:.73rem}
+  #screen-admin .pos-workspace-actions .pos-workspace-exit-btn{width:100%}
+  #screen-admin #pos-sale-view .pos-page-heading{padding:14px}
+  #screen-admin .pos-products-panel,#screen-admin .pos-cart-panel{padding:13px}
+}
+@media(max-width:380px){
+  #screen-admin .pos-workspace-actions{grid-template-columns:1fr 1fr}
+  #screen-admin .pos-workspace-actions button{gap:5px;font-size:.68rem}
+}
+@media(prefers-reduced-motion:reduce){
+  #screen-admin .pos-workspace-actions button,#screen-admin .pos-product-card{transition:none}
+}
