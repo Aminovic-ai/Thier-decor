@@ -3440,29 +3440,32 @@ a { text-underline-offset: 3px; }
 }
 
 
-/* POS v5 — professional cashier-first workspace */
+/* POS v6 — stable cashier layout; keep cart inside its own grid container. */
 #screen-admin #pos-sale-view{
   display:grid!important;
-  grid-template-columns:minmax(0,1.28fr) minmax(330px,.82fr);
-  grid-template-rows:auto auto minmax(420px,1fr) auto;
+  grid-template-columns:minmax(0,1fr);
+  grid-template-rows:auto auto auto auto;
   gap:16px;
   align-items:start;
   min-width:0;
 }
-#screen-admin #pos-sale-view>.pos-page-heading,
-#screen-admin #pos-sale-view>.pos-today-overview,
-#screen-admin #pos-sale-view>.pos-customer-panel{
+#screen-admin #pos-sale-view>.pos-page-heading{grid-column:1/-1;grid-row:1;min-width:0}
+#screen-admin #pos-sale-view>.pos-today-overview{grid-column:1/-1;grid-row:2;min-width:0}
+#screen-admin #pos-sale-view>.pos-layout{
+  display:grid!important;
   grid-column:1/-1;
+  grid-row:3;
+  grid-template-columns:minmax(0,1.28fr) minmax(300px,.82fr);
+  grid-template-rows:minmax(420px,auto);
+  gap:16px;
+  align-items:start;
   min-width:0;
+  width:100%;
+  direction:rtl;
 }
-#screen-admin #pos-sale-view>.pos-page-heading{grid-row:1}
-#screen-admin #pos-sale-view>.pos-today-overview{grid-row:2}
-#screen-admin #pos-sale-view>.pos-layout{display:contents!important}
-#screen-admin #pos-sale-view .pos-products-panel,
-#screen-admin #pos-sale-view .pos-cart-panel{min-width:0;align-self:stretch}
-#screen-admin #pos-sale-view .pos-products-panel{grid-row:3;grid-column:2}
-#screen-admin #pos-sale-view .pos-cart-panel{grid-row:3;grid-column:1}
-#screen-admin #pos-sale-view>.pos-customer-panel{grid-row:4}
+#screen-admin #pos-sale-view .pos-products-panel{grid-column:1;grid-row:1;min-width:0;align-self:stretch}
+#screen-admin #pos-sale-view .pos-cart-panel{grid-column:2;grid-row:1;min-width:0;align-self:stretch;position:sticky;top:12px}
+#screen-admin #pos-sale-view>.pos-customer-panel{grid-column:1/-1;grid-row:4;min-width:0}
 #screen-admin #pos-sale-view .pos-page-heading{
   min-height:76px;padding:13px 18px;border-radius:13px;
   background:#fff;border-color:#dce7ee;box-shadow:0 3px 12px rgba(25,55,80,.045);
@@ -3489,13 +3492,12 @@ a { text-underline-offset: 3px; }
 #screen-admin .pos-today-kpi small{font-size:.68rem}
 #screen-admin .pos-today-kpi strong{font-size:1rem}
 #screen-admin .pos-today-kpi-foot{font-size:.62rem}
-#screen-admin .pos-products-panel,
-#screen-admin .pos-cart-panel{
-  padding:16px;border:1px solid #dce6ed;border-radius:13px;
-  background:#fff;box-shadow:0 4px 16px rgba(25,55,80,.045);
+#screen-admin .pos-products-panel,#screen-admin .pos-cart-panel{
+  box-sizing:border-box;width:100%;padding:16px;border:1px solid #dce6ed;
+  border-radius:13px;background:#fff;box-shadow:0 4px 16px rgba(25,55,80,.045);
 }
 #screen-admin .pos-products-panel{border-top:3px solid #2398c7}
-#screen-admin .pos-cart-panel{border-top:3px solid #20a17d;position:sticky;top:12px}
+#screen-admin .pos-cart-panel{border-top:3px solid #20a17d}
 #screen-admin .pos-panel-heading{min-height:40px;margin-bottom:11px;padding-bottom:10px}
 #screen-admin .pos-panel-heading h3{font-size:.9rem}
 #screen-admin .pos-panel-heading p{font-size:.67rem}
@@ -3511,7 +3513,7 @@ a { text-underline-offset: 3px; }
 #screen-admin .pos-product-image{height:116px;min-height:116px;max-height:116px;border-radius:8px}
 #screen-admin .pos-product-card strong{font-size:.78rem;line-height:1.45}
 #screen-admin .pos-product-card small{font-size:.74rem}
-#screen-admin .pos-cart-content{max-height:min(42vh,470px);overflow:auto;overscroll-behavior:contain}
+#screen-admin .pos-cart-content{max-height:min(42vh,470px);min-height:75px;overflow:auto;overscroll-behavior:contain}
 #screen-admin .pos-cart-line{gap:9px;padding:11px 0}
 #screen-admin .pos-cart-line-info{min-width:0}
 #screen-admin .pos-cart-line-info strong{font-size:.78rem}
@@ -3519,37 +3521,39 @@ a { text-underline-offset: 3px; }
 #screen-admin .pos-qty-button{width:30px;height:30px;border-radius:8px}
 #screen-admin .pos-checkout-fields{gap:7px 9px;padding-top:12px}
 #screen-admin .pos-checkout-fields label{font-size:.7rem}
-#screen-admin .pos-checkout-fields input,
-#screen-admin .pos-checkout-fields select{min-height:41px;border-radius:8px;font-size:.8rem}
+#screen-admin .pos-checkout-fields input,#screen-admin .pos-checkout-fields select{
+  min-height:41px;border-radius:8px;font-size:.8rem
+}
 #screen-admin .pos-total{
   margin-top:12px;padding:14px;border:1px solid #b9e0ef;border-radius:10px;
-  background:#eff8fc;color:#126f98;font-size:1.16rem;letter-spacing:.01em;
+  background:#eff8fc;color:#126f98;font-size:1.16rem;letter-spacing:.01em
 }
 #screen-admin .pos-submit-button{
   min-height:48px;border-radius:9px;font-size:.84rem;
-  background:#087eaf!important;box-shadow:0 4px 10px rgba(8,126,181,.13)!important;
+  background:#087eaf!important;box-shadow:0 4px 10px rgba(8,126,181,.13)!important
 }
 #screen-admin .pos-submit-button:hover{background:#076d99!important;transform:translateY(-1px)}
 #screen-admin .pos-stock-note{font-size:.66rem}
 #screen-admin #pos-sale-view>.pos-customer-panel{
   padding:12px 15px;border:1px solid #e0e8ee;border-radius:11px;
-  background:#fbfdfe;box-shadow:none;
+  background:#fbfdfe;box-shadow:none
 }
 #screen-admin .pos-customer-fields{
   grid-template-columns:minmax(0,1fr) minmax(0,1fr) minmax(0,1.2fr);
-  gap:8px 12px;
+  gap:8px 12px
 }
 #screen-admin .pos-customer-fields-heading{grid-column:1/-1}
 #screen-admin .pos-customer-fields-heading small{font-size:.65rem}
 #screen-admin .pos-customer-field label{font-size:.68rem}
-#screen-admin .pos-customer-field input,
-#screen-admin .pos-customer-field textarea{min-height:38px;padding:7px 10px;border-radius:8px;font-size:.77rem}
+#screen-admin .pos-customer-field input,#screen-admin .pos-customer-field textarea{
+  min-height:38px;padding:7px 10px;border-radius:8px;font-size:.77rem
+}
 #screen-admin .pos-customer-field textarea{height:38px}
 #screen-admin .pos-workspace-topbar{
   position:sticky;top:0;z-index:20;display:flex;align-items:center;
   padding:10px 14px;border:1px solid #dce7ee;border-radius:12px;
   background:rgba(255,255,255,.97);box-shadow:0 4px 14px rgba(25,55,80,.06);
-  backdrop-filter:blur(12px);
+  backdrop-filter:blur(12px)
 }
 #screen-admin .pos-workspace-brand{gap:10px}
 #screen-admin .pos-workspace-brand-icon{width:42px;height:42px;flex-basis:42px;border-radius:11px}
@@ -3561,12 +3565,8 @@ a { text-underline-offset: 3px; }
 #screen-admin #pos-reports-view .pos-panel-heading{padding-bottom:12px}
 #screen-admin .pos-history-panel .pos-sales-summary{gap:10px}
 #screen-admin .pos-history-panel .stat-card{padding:14px}
-#screen-admin #pos-sale-view:dir(rtl) .pos-products-panel{grid-column:2}
-#screen-admin #pos-sale-view:dir(rtl) .pos-cart-panel{grid-column:1}
-#screen-admin #pos-sale-view:dir(ltr) .pos-products-panel{grid-column:1}
-#screen-admin #pos-sale-view:dir(ltr) .pos-cart-panel{grid-column:2}
 @media(max-width:900px){
-  #screen-admin #pos-sale-view{grid-template-columns:minmax(0,1.1fr) minmax(290px,.9fr);gap:12px}
+  #screen-admin #pos-sale-view>.pos-layout{grid-template-columns:minmax(0,1.08fr) minmax(275px,.92fr);gap:12px}
   #screen-admin .pos-products-grid{grid-template-columns:repeat(auto-fill,minmax(118px,1fr))}
   #screen-admin .pos-products-panel,#screen-admin .pos-cart-panel{padding:13px}
 }
@@ -3575,16 +3575,19 @@ a { text-underline-offset: 3px; }
   #screen-admin .pos-workspace-brand{justify-content:flex-start}
   #screen-admin .pos-workspace-actions{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));width:100%;gap:6px}
   #screen-admin .pos-workspace-actions button{min-height:36px;width:100%;padding:6px 5px;font-size:.67rem}
-  #screen-admin #pos-sale-view{
+  #screen-admin #pos-sale-view{grid-template-columns:minmax(0,1fr);gap:10px}
+  #screen-admin #pos-sale-view>.pos-page-heading{padding:11px 13px;min-height:64px}
+  #screen-admin #pos-sale-view>.pos-today-overview{padding:9px 11px}
+  #screen-admin #pos-sale-view>.pos-layout{
     grid-template-columns:minmax(0,1fr);
-    grid-template-rows:auto auto auto auto auto;
-    gap:10px;
+    grid-template-rows:auto auto;
+    grid-template-areas:none;
+    grid-row:3;
+    gap:10px
   }
-  #screen-admin #pos-sale-view>.pos-page-heading{grid-row:1;padding:11px 13px;min-height:64px}
-  #screen-admin #pos-sale-view>.pos-today-overview{grid-row:2;padding:9px 11px}
-  #screen-admin #pos-sale-view .pos-products-panel{grid-row:3;grid-column:1!important}
-  #screen-admin #pos-sale-view .pos-cart-panel{grid-row:4;grid-column:1!important;position:relative;top:auto}
-  #screen-admin #pos-sale-view>.pos-customer-panel{grid-row:5;padding:11px}
+  #screen-admin #pos-sale-view .pos-cart-panel{grid-column:1;grid-row:1;position:static}
+  #screen-admin #pos-sale-view .pos-products-panel{grid-column:1;grid-row:2}
+  #screen-admin #pos-sale-view>.pos-customer-panel{grid-row:4;padding:11px}
   #screen-admin .pos-today-overview-heading{margin-bottom:7px}
   #screen-admin .pos-today-overview-heading>div{gap:6px}
   #screen-admin .pos-today-kpi{min-height:53px;padding:7px 9px}
@@ -3596,8 +3599,7 @@ a { text-underline-offset: 3px; }
   #screen-admin .pos-customer-fields{grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
   #screen-admin .pos-customer-fields-heading{grid-column:1/-1}
   #screen-admin .pos-customer-address-field{grid-column:1/-1}
-  #screen-admin .pos-customer-field input,
-  #screen-admin .pos-customer-field textarea{min-height:40px}
+  #screen-admin .pos-customer-field input,#screen-admin .pos-customer-field textarea{min-height:40px}
 }
 @media(max-width:380px){
   #screen-admin .pos-workspace-actions{grid-template-columns:repeat(2,minmax(0,1fr))}
@@ -3607,7 +3609,5 @@ a { text-underline-offset: 3px; }
   #screen-admin .pos-customer-address-field{grid-column:1}
 }
 @media(prefers-reduced-motion:reduce){
-  #screen-admin .pos-submit-button,
-  #screen-admin .pos-workspace-actions button,
-  #screen-admin .pos-product-card{transition:none!important}
+  #screen-admin .pos-submit-button,#screen-admin .pos-workspace-actions button,#screen-admin .pos-product-card{transition:none!important}
 }
