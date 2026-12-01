@@ -3221,6 +3221,9 @@ async function submitPOSSale(){
 let posSalesOffset = 0;
 let posSalesSearch = '';
 let posSalesLoading = false;
+// Do not drop a history request when the daily-summary request is still running.
+// A full/search refresh is replayed immediately after the in-flight request settles.
+let posSalesQueuedRefresh = null;
 function renderPOSSalesRows(rows, append = false) {
  const target=document.getElementById('pos-sales-history');
  if(!target)return;
@@ -3257,7 +3260,11 @@ async function downloadPOSSaleInvoice(saleId){
 window.downloadPOSSaleInvoice=downloadPOSSaleInvoice;
 async function refreshPOSSales(options={}){
  const target=document.getElementById('pos-sales-history');
- if(posSalesLoading)return;
+ if(posSalesLoading){
+  // A full history/search request must not be lost behind a summary-only request.
+  if(!options.summaryOnly)posSalesQueuedRefresh={...options};
+  return;
+ }
  const append=options.append===true;
  if(!append)posSalesOffset=0;
  if(target&&!append)target.innerHTML='<p style="text-align:center;padding:18px;">'+posText('loading')+'</p>';
@@ -3290,7 +3297,12 @@ async function refreshPOSSales(options={}){
  }catch(error){
   if(target&&!append)target.innerHTML='<p style="color:#b91c1c;padding:18px;">'+posText('loadError')+' '+esc(error.message||'')+'</p>';
   else toast(posText('loadError')+' '+(error.message||''),'error');
- }finally{posSalesLoading=false;}
+ }finally{
+  posSalesLoading=false;
+  const queued=posSalesQueuedRefresh;
+  posSalesQueuedRefresh=null;
+  if(queued)Promise.resolve().then(()=>refreshPOSSales(queued));
+ }
 }
 async function searchPOSSales(){
  posSalesSearch=String(document.getElementById('pos-invoice-search')?.value||'').trim().slice(0,100);
