@@ -3440,9 +3440,9 @@ a { text-underline-offset: 3px; }
 }
 
 
-/* POS v6 — stable cashier layout; keep cart inside its own grid container. */
+/* POS v6 — stable cashier layout; preserve inline display toggling between sale and reports. */
 #screen-admin #pos-sale-view{
-  display:grid!important;
+  display:grid;
   grid-template-columns:minmax(0,1fr);
   grid-template-rows:auto auto auto auto;
   gap:16px;
