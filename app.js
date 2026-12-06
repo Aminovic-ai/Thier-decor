@@ -264,7 +264,7 @@ const i18n = {
         cart_title: "🛒 السلة", checkout_btn: "إتمام الطلب", orders_title: "📋 طلباتي", profile_title: "👤 الملف الشخصي",
         full_name: "الاسم", phone: "الهاتف", address: "العنوان", save_changes: "حفظ", logout: "خروج",
         admin_title: "لوحة التحكم", login_btn: "دخول آمن", register_btn: "إنشاء حساب", back_to_shop: "العودة", return_to_visitor: "العودة لصفحة الزائر",
-        admin_home: "الملخص", admin_orders: "الطلبيات", admin_products: "المنتجات", admin_out_of_stock: "المنتجات النافدة من المخزون", admin_expenses: "المصروفات", admin_customers: "الزبائن",
+        admin_home: "الملخص", admin_orders: "الطلبيات", admin_products: "المنتجات", admin_out_of_stock: "المنتجات النافدة من المخزون", out_of_stock_description: "تظهر هنا المنتجات التي أصبحت كميتها صفراً أو أقل، وتتحدث القائمة مع تحديث بيانات المخزون.", out_of_stock_empty: "لا توجد منتجات نافدة من المخزون حالياً.", stock_label: "المخزون", admin_expenses: "المصروفات", admin_customers: "الزبائن",
         admin_messages: "الرسائل", admin_reports: "التقارير", admin_settings: "الإعدادات", admin_requests: "طلبات خاصة", show_store: "المتجر",
         capital: "رأس المال", sales: "المبيعات", expenses: "المصروفات", profit: "الربح", all: "الكل", new: "جديدة", confirmed: "مؤكدة",
         on_the_way: "في الطريق", out_for_delivery: "لحظة الاستلام", delivered: "مسلمة", cancelled: "ملغاة", confirm_receipt: "📦 تأكيد الاستلام",
@@ -323,7 +323,7 @@ const i18n = {
         available_products: "Produits", categories: "Catégories", cart_title: "🛒 Panier", checkout_btn: "Commander", orders_title: "📋 Mes Commandes",
         profile_title: "👤 Profil", full_name: "Nom", phone: "Téléphone", address: "Adresse", save_changes: "Sauver", logout: "Déconnexion",
         admin_title: "Tableau de Bord", login_btn: "Connexion", register_btn: "S'inscrire", back_to_shop: "Retour", return_to_visitor: "Retour", admin_home: "Résumé",
-        admin_orders: "Commandes", admin_products: "Produits", admin_out_of_stock: "Produits en rupture de stock", admin_expenses: "Dépenses", admin_customers: "Clients", admin_messages: "Messages",
+        admin_orders: "Commandes", admin_products: "Produits", admin_out_of_stock: "Produits en rupture de stock", out_of_stock_description: "Les produits dont le stock est nul ou négatif apparaissent ici. La liste se met à jour avec les données du stock.", out_of_stock_empty: "Aucun produit en rupture de stock pour le moment.", stock_label: "Stock", admin_expenses: "Dépenses", admin_customers: "Clients", admin_messages: "Messages",
         admin_reports: "Rapports", admin_settings: "Paramètres", admin_requests: "Demandes spéciales", show_store: "Boutique", capital: "Capital",
         sales: "Ventes", expenses: "Dépenses", profit: "Bénéfice", all: "Tous", new: "Nouveau", confirmed: "Confirmée", 
         on_the_way: "En route", out_for_delivery: "En cours de livraison", delivered: "Livré", cancelled: "Annulé", confirm_receipt: "📦 Confirmer la réception",
@@ -3992,7 +3992,7 @@ function renderOutOfStockProducts() {
     const count = document.getElementById('a-out-of-stock-count');
     if (!container) return;
     const products = (Array.isArray(state.products) ? state.products : [])
-        .filter(product => Number(product?.qty) <= 0)
+        .filter(product => { const quantity = Number(product?.qty ?? 0); return Number.isFinite(quantity) && quantity <= 0; })
         .sort((a, b) => Number(a.qty) - Number(b.qty) || String(a.name || '').localeCompare(String(b.name || ''), state.currentLang));
     if (count) count.textContent = String(products.length);
     container.innerHTML = products.map(p => {
@@ -4006,14 +4006,14 @@ function renderOutOfStockProducts() {
                 <div style="min-width:0;">
                     <strong>${esc(p.name || '')}</strong><br>
                     <small>${esc(p.category || i18n[state.currentLang].all)} · ${fmtMoney(p.price)}</small><br>
-                    <span style="color:#b42318;font-weight:800;">${state.currentLang === 'fr' ? 'Stock' : 'المخزون'}: ${qty}</span>
+                    <span style="color:#b42318;font-weight:800;">${i18n[state.currentLang].stock_label}: ${qty}</span>
                 </div>
             </div>
             <div class="admin-card-actions">
                 <button type="button" class="btn-icon" title="${i18n[state.currentLang].edit_order}" aria-label="${i18n[state.currentLang].edit_order}" onclick="openProductModal(${Number(p.id)})"><i class="fas fa-edit"></i></button>
             </div>
         </div>`;
-    }).join('') || `<div class="admin-card">${state.currentLang === 'fr' ? 'Aucun produit en rupture de stock.' : 'لا توجد منتجات نافدة من المخزون حالياً.'}</div>`;
+    }).join('') || `<div class="admin-card">${i18n[state.currentLang].out_of_stock_empty}</div>`;
 }
 window.renderOutOfStockProducts = renderOutOfStockProducts;
 
