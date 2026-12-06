@@ -3414,7 +3414,20 @@ function adminGo(sec, btnElement) {
     }
     if (sec === 'orders') renderAdminOrdersList();
     if (sec === 'products') renderAdminProducts();
-    if (sec === 'out-of-stock') renderOutOfStockProducts();
+    if (sec === 'out-of-stock') {
+        const list = document.getElementById('a-out-of-stock-list');
+        if (list) list.innerHTML = '<div class="admin-card">' + (state.currentLang === 'fr' ? 'Actualisation du stock...' : 'جارٍ تحديث بيانات المخزون...') + '</div>';
+        // Always fetch the canonical admin catalog when opening this page.
+        // This avoids showing an empty/stale list if the page was opened before
+        // the authenticated admin catalog finished loading.
+        loadOrdersListener({ forceProducts: true, forceWait: true })
+            .then(() => renderOutOfStockProducts())
+            .catch(error => {
+                console.error('Out-of-stock catalog refresh failed:', error);
+                if (list) list.innerHTML = '<div class="admin-card">' + (state.currentLang === 'fr' ? 'Impossible de charger le stock. Réessayez.' : 'تعذر تحميل المخزون. حاول مرة أخرى.') + '</div>';
+            });
+        renderOutOfStockProducts();
+    }
     if (sec === 'customers') {
         renderAdminCustomers(document.getElementById('admin-customer-search')?.value || '');
         // Always fetch the latest customer list when the admin opens this section.
