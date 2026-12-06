@@ -264,7 +264,7 @@ const i18n = {
         cart_title: "🛒 السلة", checkout_btn: "إتمام الطلب", orders_title: "📋 طلباتي", profile_title: "👤 الملف الشخصي",
         full_name: "الاسم", phone: "الهاتف", address: "العنوان", save_changes: "حفظ", logout: "خروج",
         admin_title: "لوحة التحكم", login_btn: "دخول آمن", register_btn: "إنشاء حساب", back_to_shop: "العودة", return_to_visitor: "العودة لصفحة الزائر",
-        admin_home: "الملخص", admin_orders: "الطلبيات", admin_products: "المنتجات", admin_expenses: "المصروفات", admin_customers: "الزبائن",
+        admin_home: "الملخص", admin_orders: "الطلبيات", admin_products: "المنتجات", admin_out_of_stock: "المنتجات النافدة من المخزون", out_of_stock_description: "تظهر هنا المنتجات التي أصبحت كميتها صفراً أو أقل، وتتحدث القائمة مع تحديث بيانات المخزون.", out_of_stock_empty: "لا توجد منتجات نافدة من المخزون حالياً.", stock_label: "المخزون", admin_expenses: "المصروفات", admin_customers: "الزبائن",
         admin_messages: "الرسائل", admin_reports: "التقارير", admin_settings: "الإعدادات", admin_requests: "طلبات خاصة", show_store: "المتجر",
         capital: "رأس المال", sales: "المبيعات", expenses: "المصروفات", profit: "الربح", all: "الكل", new: "جديدة", confirmed: "مؤكدة",
         on_the_way: "في الطريق", out_for_delivery: "لحظة الاستلام", delivered: "مسلمة", cancelled: "ملغاة", confirm_receipt: "📦 تأكيد الاستلام",
@@ -323,7 +323,7 @@ const i18n = {
         available_products: "Produits", categories: "Catégories", cart_title: "🛒 Panier", checkout_btn: "Commander", orders_title: "📋 Mes Commandes",
         profile_title: "👤 Profil", full_name: "Nom", phone: "Téléphone", address: "Adresse", save_changes: "Sauver", logout: "Déconnexion",
         admin_title: "Tableau de Bord", login_btn: "Connexion", register_btn: "S'inscrire", back_to_shop: "Retour", return_to_visitor: "Retour", admin_home: "Résumé",
-        admin_orders: "Commandes", admin_products: "Produits", admin_expenses: "Dépenses", admin_customers: "Clients", admin_messages: "Messages",
+        admin_orders: "Commandes", admin_products: "Produits", admin_out_of_stock: "Produits en rupture de stock", out_of_stock_description: "Les produits dont le stock est nul ou négatif apparaissent ici. La liste se met à jour avec les données du stock.", out_of_stock_empty: "Aucun produit en rupture de stock pour le moment.", stock_label: "Stock", admin_expenses: "Dépenses", admin_customers: "Clients", admin_messages: "Messages",
         admin_reports: "Rapports", admin_settings: "Paramètres", admin_requests: "Demandes spéciales", show_store: "Boutique", capital: "Capital",
         sales: "Ventes", expenses: "Dépenses", profit: "Bénéfice", all: "Tous", new: "Nouveau", confirmed: "Confirmée", 
         on_the_way: "En route", out_for_delivery: "En cours de livraison", delivered: "Livré", cancelled: "Annulé", confirm_receipt: "📦 Confirmer la réception",
@@ -1268,11 +1268,12 @@ function switchLanguage(lang) {
     renderShop(); renderCategories(); renderCart(); renderMyOrders(); renderCustomerMessages(); renderMyRequests(); renderProfile(); renderNewProducts(); renderWishlist(); if (window.renderCustomerNotifications) window.renderCustomerNotifications();
     applyPOSTranslations();
     if (document.getElementById('sec-pos')?.style.display !== 'none') { renderPOSProducts(); renderPOSCart(); refreshPOSSales(); }
-    const adminTitle = document.getElementById('admin-page-title'); if (adminTitle) { const activeAdmin = document.querySelector('.admin-nav a.active'); const sec = activeAdmin?.getAttribute('onclick')?.match(/adminGo\(['"]([^'"]+)/)?.[1]; const titleKey = sec === 'orders' ? 'admin_orders' : sec === 'products' ? 'admin_products' : sec === 'customers' ? 'admin_customers' : sec === 'messages' ? 'admin_messages' : sec === 'expenses' ? 'admin_expenses' : sec === 'reports' ? 'admin_reports' : sec === 'settings' ? 'admin_settings' : sec === 'requests' ? 'admin_requests' : sec === 'analytics' ? null : 'admin_home'; if (titleKey && i18n[lang][titleKey]) adminTitle.textContent = i18n[lang][titleKey]; else if (sec === 'analytics') adminTitle.textContent = lang === 'ar' ? 'إحصائيات المتجر' : 'Statistiques du magasin'; }
+    const adminTitle = document.getElementById('admin-page-title'); if (adminTitle) { const activeAdmin = document.querySelector('.admin-nav a.active'); const sec = activeAdmin?.getAttribute('onclick')?.match(/adminGo\(['"]([^'"]+)/)?.[1]; const titleKey = sec === 'orders' ? 'admin_orders' : sec === 'products' ? 'admin_products' : sec === 'out-of-stock' ? 'admin_out_of_stock' : sec === 'customers' ? 'admin_customers' : sec === 'messages' ? 'admin_messages' : sec === 'expenses' ? 'admin_expenses' : sec === 'reports' ? 'admin_reports' : sec === 'settings' ? 'admin_settings' : sec === 'requests' ? 'admin_requests' : sec === 'analytics' ? null : 'admin_home'; if (titleKey && i18n[lang][titleKey]) adminTitle.textContent = i18n[lang][titleKey]; else if (sec === 'analytics') adminTitle.textContent = lang === 'ar' ? 'إحصائيات المتجر' : 'Statistiques du magasin'; }
     const stationLabel = document.querySelector('#group-station label'); if (stationLabel) stationLabel.textContent = lang === 'ar' ? '📍 اختر مكتب NOEST' : '📍 Choisissez un bureau NOEST';
     if (document.getElementById('sec-dashboard') && document.getElementById('sec-dashboard').style.display !== 'none') renderAdminHome();
     if (document.getElementById('sec-orders') && document.getElementById('sec-orders').style.display !== 'none') renderAdminOrdersList();
     if (document.getElementById('sec-products') && document.getElementById('sec-products').style.display !== 'none') renderAdminProducts();
+    if (document.getElementById('sec-out-of-stock') && document.getElementById('sec-out-of-stock').style.display !== 'none') renderOutOfStockProducts();
     if (document.getElementById('sec-customers') && document.getElementById('sec-customers').style.display !== 'none') renderAdminCustomers();
     if (document.getElementById('sec-messages') && document.getElementById('sec-messages').style.display !== 'none') renderAdminMessages();
     if (document.getElementById('sec-expenses') && document.getElementById('sec-expenses').style.display !== 'none') renderAdminExpenses();
@@ -3413,6 +3414,7 @@ function adminGo(sec, btnElement) {
     }
     if (sec === 'orders') renderAdminOrdersList();
     if (sec === 'products') renderAdminProducts();
+    if (sec === 'out-of-stock') renderOutOfStockProducts();
     if (sec === 'customers') {
         renderAdminCustomers(document.getElementById('admin-customer-search')?.value || '');
         // Always fetch the latest customer list when the admin opens this section.
@@ -3981,7 +3983,40 @@ function renderAdminProducts(view = 'all', categoryFilter = null) {
     const c = document.getElementById('a-products-list'); if (!c) return;
     let products = state.products.slice(); if (view === 'packs') products = products.filter(p => p.isPack); if (categoryFilter !== null) products = products.filter(p => (p.category || i18n[state.currentLang].all) === categoryFilter);
     c.innerHTML = products.map(p => { const activePrice=effectiveProductPrice(p); const promo=activePrice < Number(p.price); return `<div class="admin-card"><div style="display:flex;align-items:center;gap:15px;"><div style="width:58px;height:58px;background:#eff8ff;border-radius:10px;overflow:hidden;flex-shrink:0;">${getProductImages(p)[0] ? `<img src="${esc(getProductImages(p)[0])}" style="width:100%;height:100%;object-fit:cover;">` : '📦'}</div><div><strong>${esc(p.name)} ${p.isPack ? `(${i18n[state.currentLang].pack_badge})` : ''} ${p.isSpecial ? `(${i18n[state.currentLang].special_badge})` : ''} ${promo ? `<span class="promo-pill">${i18n[state.currentLang].promo_badge}</span>` : ''}</strong><br><small>${promo ? `<del>${fmtMoney(p.price)}</del> <b>${fmtMoney(activePrice)}</b>` : fmtMoney(p.price)} · ${i18n[state.currentLang].quantity}: ${p.qty}</small>${p.isPack && Array.isArray(p.packItems) ? `<br><small>${i18n[state.currentLang].pack_items}: ${p.packItems.map(i=>esc(state.products.find(x=>x.id===i.id)?.name||'')).filter(Boolean).join('، ')}</small>` : ''}</div></div><div class="admin-card-actions"><button class="btn-icon" title="${i18n[state.currentLang].create_promo}" onclick="openPromoModalFor(${p.id})"><i class="fas fa-tags"></i></button><button class="btn-icon" title="${i18n[state.currentLang].edit_order}" onclick="openProductModal(${p.id})"><i class="fas fa-edit"></i></button><button class="btn-danger" onclick="deleteProduct(${p.id})"><i class="fas fa-trash"></i></button></div></div>`; }).join('') || `<div class="admin-card">${i18n[state.currentLang].no_products}</div>`;
+
+    renderOutOfStockProducts();
 }
+
+function renderOutOfStockProducts() {
+    const container = document.getElementById('a-out-of-stock-list');
+    const count = document.getElementById('a-out-of-stock-count');
+    if (!container) return;
+    const products = (Array.isArray(state.products) ? state.products : [])
+        .filter(product => { const quantity = Number(product?.qty ?? 0); return Number.isFinite(quantity) && quantity <= 0; })
+        .sort((a, b) => Number(a.qty) - Number(b.qty) || String(a.name || '').localeCompare(String(b.name || ''), state.currentLang));
+    if (count) count.textContent = String(products.length);
+    container.innerHTML = products.map(p => {
+        const images = getProductImages(p);
+        const qty = Number(p.qty) || 0;
+        return `<div class="admin-card">
+            <div style="display:flex;align-items:center;gap:15px;min-width:0;">
+                <div style="width:58px;height:58px;background:#eff8ff;border-radius:10px;overflow:hidden;flex-shrink:0;">
+                    ${images[0] ? `<img src="${esc(images[0])}" alt="" loading="lazy" style="width:100%;height:100%;object-fit:cover;">` : '📦'}
+                </div>
+                <div style="min-width:0;">
+                    <strong>${esc(p.name || '')}</strong><br>
+                    <small>${esc(p.category || i18n[state.currentLang].all)} · ${fmtMoney(p.price)}</small><br>
+                    <span style="color:#b42318;font-weight:800;">${i18n[state.currentLang].stock_label}: ${qty}</span>
+                </div>
+            </div>
+            <div class="admin-card-actions">
+                <button type="button" class="btn-icon" title="${i18n[state.currentLang].edit_order}" aria-label="${i18n[state.currentLang].edit_order}" onclick="openProductModal(${Number(p.id)})"><i class="fas fa-edit"></i></button>
+            </div>
+        </div>`;
+    }).join('') || `<div class="admin-card">${i18n[state.currentLang].out_of_stock_empty}</div>`;
+}
+window.renderOutOfStockProducts = renderOutOfStockProducts;
+
 async function migrateLegacyImagesBatch() {
     const button = document.getElementById('btn-migrate-r2-images');
     const status = document.getElementById('r2-migration-status');

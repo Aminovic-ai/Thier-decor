@@ -200,6 +200,7 @@
                     <a href="javascript:void(0)" onclick="event.preventDefault(); adminGo('analytics', this)"><i class="fas fa-chart-bar"></i> <span data-i18n="store_analytics">إحصائيات المتجر</span></a>
                     <a href="javascript:void(0)" onclick="event.preventDefault(); adminGo('orders', this)"><i class="fas fa-shopping-cart"></i> <span data-i18n="admin_orders">الطلبيات</span> <span id="badge-orders" class="nav-badge" style="display:none;">0</span></a>
                     <a href="javascript:void(0)" onclick="event.preventDefault(); adminGo('products', this)"><i class="fas fa-box"></i> <span data-i18n="admin_products">المنتجات</span></a>
+                    <a href="javascript:void(0)" onclick="event.preventDefault(); adminGo('out-of-stock', this)"><i class="fas fa-box-open" style="color:#dc6b35;"></i> <span data-i18n="admin_out_of_stock">المنتجات النافدة من المخزون</span> <span id="a-out-of-stock-count" class="nav-badge">0</span></a>
                     <a href="javascript:void(0)" onclick="event.preventDefault(); adminGo('debts', this)"><i class="fas fa-hand-holding-usd" style="color:#f59e0b;"></i> <span data-i18n="admin_debts">الديون</span> <span id="badge-debts" class="nav-badge" style="display:none;">0</span></a>
                     <a href="javascript:void(0)" onclick="event.preventDefault(); adminGo('requests', this)"><i class="fas fa-exclamation-circle"></i> <span data-i18n="admin_requests">طلبات خاصة</span> <span id="badge-requests" class="nav-badge" style="display:none;">0</span></a>
                     <a href="javascript:void(0)" onclick="event.preventDefault(); adminGo('customers', this)"><i class="fas fa-users"></i> <span data-i18n="admin_customers">الزبائن</span></a>
@@ -333,6 +334,13 @@
                     <div id="a-products-categories" class="admin-category-grid" style="display:none;"></div>
                     <div id="a-products-list" class="admin-grid-list"></div>
                     <div id="r2-migration-status" role="status" style="margin-top:10px;font-size:.9rem;white-space:pre-wrap;"></div>
+                </section>
+                <section class="admin-section" id="sec-out-of-stock" style="display:none;">
+                    <div class="section-header" style="display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;margin-bottom:15px;">
+                        <div><h2 data-i18n="admin_out_of_stock">المنتجات النافدة من المخزون</h2><p data-i18n="out_of_stock_description" style="color:var(--text-mid);margin:6px 0 0;">تظهر هنا المنتجات التي أصبحت كميتها صفراً أو أقل، وتتحدث القائمة مع تحديث بيانات المخزون.</p></div>
+                        <button type="button" class="btn-icon" onclick="renderOutOfStockProducts()"><i class="fas fa-sync-alt"></i> <span data-i18n="refresh">تحديث</span></button>
+                    </div>
+                    <div id="a-out-of-stock-list" class="admin-grid-list"></div>
                 </section>
                 <section class="admin-section" id="sec-debts" style="display:none;"><div id="a-debts-list" class="admin-grid-list"></div></section>
                 <section class="admin-section" id="sec-requests" style="display:none;"><div id="a-requests-list" class="admin-grid-list"></div></section>
