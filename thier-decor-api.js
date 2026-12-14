@@ -212,7 +212,7 @@ async function signCustomerToken(customerId, env) {
 
   const payload = {
     sub: String(customerId),
-    exp: Math.floor(Date.now() / 1000) + (7 * 24 * 60 * 60)
+    exp: Math.floor(Date.now() / 1000) + (90 * 24 * 60 * 60)
   };
 
   const body = base64UrlEncode(
@@ -447,6 +447,28 @@ async function customerLogin(request, body, env) {
   }
   const token = await signCustomerToken(customer.id, env);
   return json({ success: true, customer: safeCustomer(customer), token });
+}
+
+/* ---------------- CUSTOMER SESSION RENEWAL ----------------
+ * A still-valid signed session may be renewed without asking the customer
+ * to re-enter their password. Renewal is rolling and requires the customer
+ * record to remain active and unblocked.
+ */
+async function customerRefreshSession(request, env) {
+  const session = await requireCustomer(request, env);
+  if (!session) return fail("انتهت جلسة الزبون. سجّل الدخول مجدداً.", 401);
+
+  const rows = await dbRequest(
+    env,
+    "customers?select=id,isBlocked&id=eq." + encodeURIComponent(session.sub) + "&limit=1"
+  );
+  const customer = rows?.[0];
+  if (!customer || customer.isBlocked === true) {
+    return fail("الحساب غير متاح. يرجى تسجيل الدخول مجدداً.", 403);
+  }
+
+  const token = await signCustomerToken(customer.id, env);
+  return json({ success: true, token });
 }
 
 /* ---------------- CUSTOMER ORDER CREATION ---------------- */
@@ -2085,6 +2107,9 @@ async function handleRequest(request, env) {
 
         case "customerLogin":
           return await customerLogin(request, body, env);
+
+        case "customerRefreshSession":
+          return await customerRefreshSession(request, env);
 
         case "customerRegister":
           return await customerRegister(request, body, env);
