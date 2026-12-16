@@ -2290,7 +2290,7 @@ function getProductVariants(productId) {
     if (!selected) return [];
     if (selected.isPack) return [selected];
     const key = getProductVariantKey(selected);
-    return state.products.filter(product => Number(product.qty) > 0 && !product.isPack && getProductVariantKey(product) === key);
+    return state.products.filter(product => !product.isPack && getProductVariantKey(product) === key);
 }
 window.getProductVariants = getProductVariants;
 async function addProductFromCard(productId) {
@@ -2369,6 +2369,8 @@ function renderShopHTML(list) {
         const promoPrice = effectiveProductPrice(p);
         const isPromo = promoPrice < Number(p.price);
         const isWish = state.wishlist.includes(p.id);
+        const isOutOfStock = Number(p.qty) <= 0;
+        const stockLabel = state.currentLang === 'fr' ? 'Rupture de stock' : 'نفدت الكمية';
         const variantBadge = variants.length > 1
             ? `<span class="product-variant-count">${state.currentLang === 'fr' ? variants.length + ' modèles' : variants.length + ' أشكال'}</span>`
             : '';
@@ -2377,13 +2379,14 @@ function renderShopHTML(list) {
             <div class="product-img">
                 ${imageSrc ? `<img src="${imageSrc}" loading="${cardIndex < 4 ? 'eager' : 'lazy'}" fetchpriority="${cardIndex < 2 ? 'high' : 'auto'}" decoding="async" alt="${esc(p.name)}" onerror="this.onerror=null; this.parentElement.innerHTML='<i class=\\'fas fa-image\\' style=\\'color:#cbd5e1;font-size:2rem;\\'></i>';">` : '<i class="fas fa-image" style="color:#cbd5e1;font-size:2rem;"></i>'}
                 ${variantBadge}
+                ${isOutOfStock ? `<span class="td-out-of-stock-badge">${stockLabel}</span>` : ''}
             </div>
             <div class="product-actions-under-image">
                 <button type="button" class="product-mini-action ${isWish ? 'is-favorite' : ''}" title="${state.currentLang === 'ar' ? 'أضف إلى المفضلة' : 'Ajouter aux favoris'}" aria-label="${state.currentLang === 'ar' ? 'أضف إلى المفضلة' : 'Ajouter aux favoris'}" onclick="event.stopPropagation();toggleWishlist(${p.id})">
                     <i class="fas fa-heart"></i>
                 </button>
-                <button type="button" class="product-mini-action product-mini-cart" title="${state.currentLang === 'ar' ? 'اختر الشكل' : 'Choisir le modèle'}" aria-label="${state.currentLang === 'ar' ? 'اختر الشكل' : 'Choisir le modèle'}" onclick="event.stopPropagation();addProductFromCard(${p.id})">
-                    <i class="fas fa-shopping-basket"></i>
+                <button type="button" class="product-mini-action product-mini-cart" title="${isOutOfStock ? stockLabel : (state.currentLang === 'ar' ? 'اختر الشكل' : 'Choisir le modèle')}" aria-label="${isOutOfStock ? stockLabel : (state.currentLang === 'ar' ? 'اختر الشكل' : 'Choisir le modèle')}" ${isOutOfStock ? 'disabled' : ''} onclick="event.stopPropagation();addProductFromCard(${p.id})">
+                    <i class="fas ${isOutOfStock ? 'fa-ban' : 'fa-shopping-basket'}"></i>
                 </button>
             </div>
             <div class="product-info">
@@ -2457,7 +2460,7 @@ async function renderWishlist() {
     }
     const items = state.products.filter(p => state.wishlist.includes(p.id));
     if (items.length === 0) { c.innerHTML = `<div style="grid-column:1/-1;text-align:center;padding:40px;">${i18n[state.currentLang].empty_wishlist}</div>`; return; }
-    c.innerHTML = items.map(p => { const image = getProductImages(p)[0]; return `<div class="product-card" onclick="showProductView(${p.id})"><div class="product-img">${image ? `<img src="${esc(image)}">` : '📦'}</div><div class="product-info"><h3>${esc(p.name)}</h3><div style="font-weight:900;margin:10px 0;">${fmtMoney(p.price)}</div><button class="btn-primary" style="width:100%;padding:8px;" onclick="event.stopPropagation();addToCart(${p.id})">${i18n[state.currentLang].add_to_cart}</button></div></div>`; }).join('');
+    c.innerHTML = items.map(p => { const image = getProductImages(p)[0]; const out = Number(p.qty) <= 0; const stockText = state.currentLang === 'fr' ? 'Rupture de stock' : 'نفدت الكمية'; return `<div class="product-card" onclick="showProductView(${p.id})"><div class="product-img">${image ? `<img src="${esc(image)}">` : '📦'}${out ? `<span class="td-out-of-stock-badge">${stockText}</span>` : ''}</div><div class="product-info"><h3>${esc(p.name)}</h3><div style="font-weight:900;margin:10px 0;">${fmtMoney(p.price)}</div><button class="btn-primary" style="width:100%;padding:8px;" ${out ? 'disabled' : ''} onclick="event.stopPropagation();addToCart(${p.id})">${out ? stockText : i18n[state.currentLang].add_to_cart}</button></div></div>`; }).join('');
 }
 window.updateWishlistBadge = updateWishlistBadge; window.renderWishlist = renderWishlist;
 
@@ -2498,8 +2501,12 @@ async function showProductView(id) {
     if (p.reviews && p.reviews.length > 0) { revList.innerHTML = p.reviews.map(r => `<div style="border-bottom:1px dashed #eee; padding:5px 0;"><strong>${esc(r.name)}</strong> <span style="color:#f59e0b;">${'⭐'.repeat(r.stars)}</span><br><small>${esc(r.text)}</small></div>`).join(''); }
     else { revList.innerHTML = `<small>${i18n[state.currentLang].no_reviews}</small>`; }
     const addButton = document.getElementById('pv-add-to-cart');
+    const isOutOfStock = Number(p.qty) <= 0;
+    const stockLabel = state.currentLang === 'fr' ? 'Rupture de stock' : 'نفدت الكمية';
     addButton.setAttribute('data-id', p.id);
-    addButton.onclick = () => { addToCart(p.id); closeModal('m-product-view'); };
+    addButton.disabled = isOutOfStock;
+    addButton.textContent = isOutOfStock ? stockLabel : i18n[state.currentLang].add_to_cart;
+    addButton.onclick = () => { if (Number(p.qty) <= 0) return; addToCart(p.id); closeModal('m-product-view'); };
     openModal('m-product-view');
 }
 window.showProductView = showProductView;
