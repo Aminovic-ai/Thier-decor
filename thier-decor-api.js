@@ -601,10 +601,10 @@ async function createCustomerOrder(request, body, env) {
     discountAmount = money(subtotal * discountPercent / 100);
   }
 
-  // The audited live td_create_order function does not yet implement loyalty
-  // redemption. Reject the request rather than granting free delivery client-side.
-  if (order.useLoyaltyPoints === true) {
-    return fail("استخدام نقاط الولاء غير متاح مؤقتاً حتى تكتمل ترقية قاعدة البيانات. ألغِ خيار النقاط وأعد الطلب.", 409);
+  // Loyalty redemption is validated and deducted atomically inside td_create_order.
+  const useLoyaltyPoints = order.useLoyaltyPoints === true;
+  if (useLoyaltyPoints && Number(customer.points || 0) < 200) {
+    return fail("رصيد نقاط الولاء غير كافٍ. تحتاج إلى 200 نقطة للتوصيل المجاني.", 409);
   }
 
   let wilayaCode = Number(order.wilayaCode);
@@ -638,8 +638,12 @@ async function createCustomerOrder(request, body, env) {
   if (!Number.isFinite(deliveryPrice) || deliveryPrice < 0) {
     return fail("تعذر حساب سعر التوصيل. حاول مجدداً.", 409);
   }
+  if (useLoyaltyPoints && deliveryPrice <= 0) {
+    return fail("لا يمكن استبدال النقاط عندما يكون التوصيل مجانياً أصلاً.", 409);
+  }
+  const chargedDeliveryPrice = useLoyaltyPoints ? 0 : deliveryPrice;
 
-  const finalTotal = money(Math.max(0, subtotal - discountAmount) + deliveryPrice);
+  const finalTotal = money(Math.max(0, subtotal - discountAmount) + chargedDeliveryPrice);
   const trustedOrder = {
     id: orderId,
     customerId: customer.id,
@@ -655,6 +659,7 @@ async function createCustomerOrder(request, body, env) {
     crownDiscountPercent,
     crownDiscountAmount,
     deliveryPrice,
+    useLoyaltyPoints,
     total: finalTotal,
     courier,
     deliveryType: rawDeliveryType,
