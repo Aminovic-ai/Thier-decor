@@ -1591,6 +1591,9 @@ async function loadOrdersListener(options = {}) {
                 if (Array.isArray(products)) {
                     state.products = products;
                     save(K.products, products);
+                    // Keep the out-of-stock sidebar badge and list synchronized
+                    // whenever the authenticated admin catalog is refreshed.
+                    if (isAdminCatalogUser) renderOutOfStockProducts();
                     lastProductsFetchAt = Date.now();
                     lastCatalogMode = catalogMode;
                     if (catalogMode === 'featured') {
