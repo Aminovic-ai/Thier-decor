@@ -35,18 +35,84 @@ async function callCustomerLoginWorker(phone, password) {
     return { customer: result.customer, token: result.token };
 }
 
-async function fetchCustomerDataViaWorker(token) {
+// Decode only the expiry claim; token authenticity is always checked by the Worker.
+function getCustomerTokenExpiry(token) {
+    try {
+        const body = String(token || '').split('.')[0];
+        if (!body) return 0;
+        let encoded = body.replace(/-/g, '+').replace(/_/g, '/');
+        while (encoded.length % 4) encoded += '=';
+        const payload = JSON.parse(atob(encoded));
+        return Number(payload.exp) || 0;
+    } catch (_) {
+        return 0;
+    }
+}
+
+function customerSessionExpiredError() {
+    const error = new Error(state.currentLang === 'fr'
+        ? 'Votre session a expiré. Reconnectez-vous pour continuer.'
+        : 'انتهت جلسة الدخول. سجّل الدخول مجدداً للمتابعة.');
+    error.code = 'CUSTOMER_SESSION_EXPIRED';
+    return error;
+}
+
+// Rolling renewal: 90-day signed sessions are renewed once 30 days or less remain.
+async function ensureFreshCustomerSession() {
+    const session = state.session;
+    if (!session || session.role !== 'customer') return null;
+    const token = session.customerToken;
+    const expiry = getCustomerTokenExpiry(token);
+    const now = Math.floor(Date.now() / 1000);
+    if (!token || !expiry || expiry <= now) throw customerSessionExpiredError();
+    if (expiry - now > 30 * 24 * 60 * 60) return token;
+
     ensureApiConfigured();
-    if (!token) throw new Error(state.currentLang === 'fr' ? 'Session client expirée. Reconnectez-vous.' : 'انتهت جلسة الزبون، يرجى تسجيل الدخول مجدداً.');
     const response = await fetch(TD_CUSTOMER_API_URL, {
         method: 'POST',
-        headers: { 'Authorization': `Bearer ${token}`, 'Content-Type': 'application/json' },
+        headers: { 'Authorization': 'Bearer ' + token, 'Content-Type': 'application/json' },
+        body: JSON.stringify({ action: 'customerRefreshSession' }),
+        cache: 'no-store'
+    });
+    const result = await response.json().catch(() => null);
+    if (response.status === 401 || response.status === 403) throw customerSessionExpiredError();
+    if (!response.ok || result?.success !== true || !result.token) {
+        throw new Error(result?.error || (state.currentLang === 'fr'
+            ? 'Impossible de renouveler la session. Réessayez.'
+            : 'تعذر تجديد الجلسة. حاول مجدداً.'));
+    }
+    // Persist the renewed token immediately so page reloads and in-app browsers
+    // continue with the same valid session.
+    state.session.customerToken = result.token;
+    save(K.session, state.session);
+    return result.token;
+}
+
+function reopenCustomerLoginAfterExpiry(resumeCheckout = false) {
+    state.session = null;
+    save(K.session, null);
+    updateUIBasedOnSession();
+    if (resumeCheckout) pendingCheckout = true;
+    openCustomerAuthModal();
+    toast(state.currentLang === 'fr'
+        ? 'Votre session a expiré. Connectez-vous à nouveau ; votre panier est conservé.'
+        : 'انتهت الجلسة. سجّل الدخول مجدداً؛ سلتك محفوظة.', 'error');
+}
+
+async function fetchCustomerDataViaWorker(token) {
+    ensureApiConfigured();
+    if (!token) throw customerSessionExpiredError();
+    const activeToken = state.session?.role === 'customer' ? await ensureFreshCustomerSession() : token;
+    const response = await fetch(TD_CUSTOMER_API_URL, {
+        method: 'POST',
+        headers: { 'Authorization': `Bearer ${activeToken}`, 'Content-Type': 'application/json' },
         body: JSON.stringify({ action: 'customerData' }),
         cache: 'no-store'
     });
     let result;
     try { result = await response.json(); }
     catch (_) { throw new Error(state.currentLang === 'fr' ? 'Réponse client invalide.' : 'ردّ خادم الزبون غير صالح.'); }
+    if (response.status === 401 || response.status === 403) throw customerSessionExpiredError();
     if (!response.ok || result?.success !== true) throw new Error(result?.error || (state.currentLang === 'fr' ? 'Impossible de charger vos données.' : 'تعذر جلب بياناتك.'));
     return result;
 }
@@ -54,13 +120,14 @@ async function fetchCustomerDataViaWorker(token) {
 
 async function callCustomerWorker(action, payload = {}) {
     ensureApiConfigured();
-    const token = state.session?.role === 'customer' ? state.session.customerToken : null;
-    if (state.session?.role === 'customer' && !token) throw new Error(state.currentLang === 'fr' ? 'Session client expirée.' : 'انتهت جلسة الزبون، يرجى تسجيل الدخول مجدداً.');
+    const token = state.session?.role === 'customer' ? await ensureFreshCustomerSession() : null;
+    if (state.session?.role === 'customer' && !token) throw customerSessionExpiredError();
     const headers = { 'Content-Type': 'application/json' };
     if (token) headers.Authorization = 'Bearer ' + token;
     const response = await fetch(TD_CUSTOMER_API_URL, { method: 'POST', headers, body: JSON.stringify({ action, ...payload }), cache: 'no-store' });
     let result;
     try { result = await response.json(); } catch (_) { throw new Error(state.currentLang === 'fr' ? 'Réponse serveur invalide.' : 'ردّ الخادم غير صالح.'); }
+    if (response.status === 401 || response.status === 403) throw customerSessionExpiredError();
     if (!response.ok || result?.success !== true) throw new Error(result?.error || (state.currentLang === 'fr' ? 'Opération impossible.' : 'تعذر تنفيذ العملية.'));
     return result;
 }
@@ -141,8 +208,8 @@ async function fetchPublicCatalogViaWorker({ all = false, limit = null, offset =
     }
     const headers = { 'Accept': 'application/json' };
     if (all) {
-        const token = state.session?.role === 'customer' ? state.session.customerToken : null;
-        if (!token) throw new Error(state.currentLang === 'fr' ? 'Connectez-vous pour consulter tout le catalogue.' : 'يرجى تسجيل الدخول لعرض كامل المنتجات.');
+        const token = state.session?.role === 'customer' ? await ensureFreshCustomerSession() : null;
+        if (!token) throw customerSessionExpiredError();
         headers.Authorization = 'Bearer ' + token;
     }
     const response = await fetch(endpoint.toString(), {
@@ -1857,6 +1924,20 @@ document.addEventListener('DOMContentLoaded', () => {
     state.customers = load(K.customers, []); save(K.customers, state.customers); state.messages = load(K.messages, []); state.requests = load(K.requests, []); state.session = load(K.session, null);
     state.cart = load(K.cart, []); state.currentLang = load(K.lang, 'ar'); state.wishlist = load(K.wishlist, []);
 
+    // Silently renew active customer sessions on startup and when returning to the tab.
+    if (state.session?.role === 'customer') ensureFreshCustomerSession().catch(error => {
+        if (error.code !== 'CUSTOMER_SESSION_EXPIRED') console.warn('Customer session renewal deferred:', error);
+    });
+    const renewCustomerSessionOnReturn = () => {
+        if (document.visibilityState === 'visible' && state.session?.role === 'customer') {
+            ensureFreshCustomerSession().catch(error => {
+                if (error.code !== 'CUSTOMER_SESSION_EXPIRED') console.warn('Customer session renewal deferred:', error);
+            });
+        }
+    };
+    document.addEventListener('visibilitychange', renewCustomerSessionOnReturn);
+    window.addEventListener('focus', renewCustomerSessionOnReturn);
+
     if (state.currentLang !== 'ar') switchLanguage(state.currentLang);
     renderCategories(); renderShop(); renderPromoBanner(); updateStoreBranding(); updateUIBasedOnSession(); updateCartBadge(); updateWishlistBadge();
 
@@ -2651,13 +2732,15 @@ async function confirmShopOrder() {
         orderSubmitting = true;
         try {
             // The Worker verifies the signed customer session before invoking the service-role RPC.
+            const activeCustomerToken = await ensureFreshCustomerSession();
             const response = await fetch(TD_CUSTOMER_API_URL, {
                 method: 'POST',
-                headers: { 'Authorization': 'Bearer ' + state.session.customerToken, 'Content-Type': 'application/json' },
+                headers: { 'Authorization': 'Bearer ' + activeCustomerToken, 'Content-Type': 'application/json' },
                 body: JSON.stringify({ action: 'createOrder', order }),
                 cache: 'no-store'
             });
             const result = await response.json().catch(() => null);
+            if (response.status === 401 || response.status === 403) throw customerSessionExpiredError();
             if (!response.ok || result?.success !== true || !result.order) throw new Error(result?.error || 'Order creation was not confirmed by the server.');
             Object.assign(order, result.order);
             orderSubmitting = false;
@@ -2668,7 +2751,12 @@ async function confirmShopOrder() {
                 const prod = state.products.find(p => String(p.id) === String(productId));
                 if (prod) prod.qty = Math.max(0, Number(prod.qty) - Number(quantity));
             }
-        } catch (error) { orderSubmitting = false; console.error(error); return toast((error.message || i18n[state.currentLang].order_failed), 'error'); }
+        } catch (error) {
+            orderSubmitting = false;
+            console.error(error);
+            if (error.code === 'CUSTOMER_SESSION_EXPIRED') return reopenCustomerLoginAfterExpiry(true);
+            return toast((error.message || i18n[state.currentLang].order_failed), 'error');
+        }
     } else { return toast('انتهت جلسة الزبون، سجّل الدخول مجدداً لإتمام الطلبية', 'error'); }
 
     // Loyalty points are awarded only by the trusted backend after delivery confirmation.
@@ -2856,19 +2944,22 @@ async function updateCustomerProfile() {
     const payload = { name: document.getElementById('p-name').value.trim(), phone: document.getElementById('p-phone').value.trim(), address: document.getElementById('p-address').value.trim() };
     if (!payload.name || !payload.phone) return toast(state.currentLang === 'fr' ? 'Le nom et le téléphone sont obligatoires.' : 'الاسم ورقم الهاتف إجباريان.', 'error');
     try {
+      const activeCustomerToken = await ensureFreshCustomerSession();
       const response = await fetch(TD_CUSTOMER_API_URL, {
         method: 'POST',
-        headers: { 'Authorization': 'Bearer ' + state.session.customerToken, 'Content-Type': 'application/json' },
+        headers: { 'Authorization': 'Bearer ' + activeCustomerToken, 'Content-Type': 'application/json' },
         body: JSON.stringify({ action: 'updateCustomerProfile', ...payload }),
         cache: 'no-store'
       });
       const result = await response.json().catch(() => null);
+      if (response.status === 401 || response.status === 403) throw customerSessionExpiredError();
       if (!response.ok || result?.success !== true || !result.customer) throw new Error(result?.error || 'تعذر حفظ بيانات الحساب.');
       Object.assign(c, result.customer);
       save(K.customers, state.customers);
       toast('✅ ' + i18n[state.currentLang].saved);
       setTimeout(() => shopGo('shop'), 1000);
     } catch (error) {
+      if (error.code === 'CUSTOMER_SESSION_EXPIRED') return reopenCustomerLoginAfterExpiry(false);
       toast(error.message || i18n[state.currentLang].save_failed, 'error');
     }
 }
