@@ -3510,17 +3510,31 @@ function adminGo(sec, btnElement) {
     if (sec === 'products') renderAdminProducts();
     if (sec === 'out-of-stock') {
         const list = document.getElementById('a-out-of-stock-list');
+        const count = document.getElementById('a-out-of-stock-count');
         if (list) list.innerHTML = '<div class="admin-card">' + (state.currentLang === 'fr' ? 'Actualisation du stock...' : 'جارٍ تحديث بيانات المخزون...') + '</div>';
-        // Always fetch the canonical admin catalog when opening this page.
-        // This avoids showing an empty/stale list if the page was opened before
-        // the authenticated admin catalog finished loading.
-        loadOrdersListener({ forceProducts: true, forceWait: true })
-            .then(() => renderOutOfStockProducts())
-            .catch(error => {
-                console.error('Out-of-stock catalog refresh failed:', error);
-                if (list) list.innerHTML = '<div class="admin-card">' + (state.currentLang === 'fr' ? 'Impossible de charger le stock. Réessayez.' : 'تعذر تحميل المخزون. حاول مرة أخرى.') + '</div>';
-            });
-        renderOutOfStockProducts();
+        if (count) count.textContent = '…';
+
+        // Fetch the complete admin catalog directly. Avoid loadOrdersListener's
+        // catalog-mode detection and silent cache fallback on this critical page.
+        (async () => {
+            try {
+                const products = await fetchAdminProductsViaWorker();
+                state.products = products;
+                save(K.products, products);
+                lastCatalogMode = 'admin';
+                lastProductsFetchAt = Date.now();
+                catalogLoading = false;
+                renderOutOfStockProducts();
+            } catch (error) {
+                console.error('Out-of-stock admin catalog request failed:', error);
+                if (count) count.textContent = '0';
+                if (list) list.innerHTML = '<div class="admin-card">' +
+                    (state.currentLang === 'fr'
+                        ? 'Impossible de charger le stock administrateur. Vérifiez la connexion et les autorisations, puis réessayez.'
+                        : 'تعذر تحميل مخزون الإدارة. تحقق من الاتصال وصلاحيات المدير ثم أعد المحاولة.') +
+                    '<br><small>' + esc(error?.message || String(error)) + '</small></div>';
+            }
+        })();
     }
     if (sec === 'customers') {
         renderAdminCustomers(document.getElementById('admin-customer-search')?.value || '');
