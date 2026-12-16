@@ -1050,7 +1050,7 @@ async function cachedPublicStorefront(request, env) {
     : [];
   const columns = "id,name,price,qty,category,desc,image_urls,isPack,isSpecial,reviews,packItems,promoPrice,promoStart,promoEnd,createdAt";
   const products = ids.length
-    ? await dbRequest(env, "products?select=" + columns + "&id=in.(" + ids.join(",") + ")&qty=gt.0")
+    ? await dbRequest(env, "products?select=" + columns + "&id=in.(" + ids.join(",") + ")")
     : [];
 
   return publicCacheJson(
@@ -1104,7 +1104,7 @@ async function cachedPublicCatalog(request, env) {
     const session = await requireCustomer(request, env);
     if (!session) return fail("يرجى تسجيل الدخول لعرض كامل المنتجات.", 401);
     if (paginated) {
-      const query = "products?select=" + columns + "&qty=gt.0&order=id.asc&limit=" + (pageLimit + 1) + "&offset=" + pageOffset;
+      const query = "products?select=" + columns + "&order=id.asc&limit=" + (pageLimit + 1) + "&offset=" + pageOffset;
       const products = await dbRequest(env, query);
       const fetchedRows = Array.isArray(products) ? products : [];
       const rows = fetchedRows.slice(0, pageLimit);
@@ -1119,7 +1119,7 @@ async function cachedPublicCatalog(request, env) {
         }
       });
     }
-    const products = await dbRequestPaged(env, "products?select=" + columns + "&qty=gt.0&order=id.asc", 500, 50000);
+    const products = await dbRequestPaged(env, "products?select=" + columns + "&order=id.asc", 500, 50000);
     return privateCatalogJson({ success: true, products: Array.isArray(products) ? products : [] });
   }
 
@@ -1133,7 +1133,7 @@ async function cachedPublicCatalog(request, env) {
     PUBLIC_CATALOG_CACHE_CONTROL,
     PUBLIC_CATALOG_CDN_CACHE_CONTROL
   );
-  const query = "products?select=" + columns + "&id=in.(" + ids.join(",") + ")&qty=gt.0";
+  const query = "products?select=" + columns + "&id=in.(" + ids.join(",") + ")";
   const products = await dbRequest(env, query);
   return publicCacheJson(
     { success: true, products: Array.isArray(products) ? products : [] },

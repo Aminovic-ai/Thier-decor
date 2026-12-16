@@ -3611,3 +3611,9 @@ a { text-underline-offset: 3px; }
 @media(prefers-reduced-motion:reduce){
   #screen-admin .pos-submit-button,#screen-admin .pos-workspace-actions button,#screen-admin .pos-product-card{transition:none!important}
 }
+
+
+/* Storefront stock status: visible on product cards and wishlist tiles. */
+.product-card .product-img { position: relative; }
+.td-out-of-stock-badge { position: absolute; inset-block-start: 10px; inset-inline-start: 10px; z-index: 3; display: inline-flex; align-items: center; justify-content: center; max-width: calc(100% - 20px); padding: 6px 10px; border-radius: 999px; background: #b42318; color: #fff; font-size: .72rem; font-weight: 800; line-height: 1.2; box-shadow: 0 2px 8px rgba(0,0,0,.14); pointer-events: none; }
+.product-mini-cart:disabled, #pv-add-to-cart:disabled { opacity: .55; cursor: not-allowed; filter: grayscale(.15); }
