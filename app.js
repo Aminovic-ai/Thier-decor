@@ -2147,8 +2147,7 @@ function getFeaturedProductIds() {
 }
 function getFeaturedProducts() {
     const ids = getFeaturedProductIds();
-    const available = state.products.filter(p => Number(p.qty) > 0);
-    return ids.length ? ids.map(id => available.find(p => String(p.id) === id)).filter(Boolean) : [];
+    return ids.length ? ids.map(id => state.products.find(p => String(p.id) === id)).filter(Boolean) : [];
 }
 function normalizeStoreCategory(value) {
     return String(value || '')
@@ -2218,14 +2217,14 @@ document.addEventListener('click', event => {
 });
 
 function getCurrentShopProducts() {
-    const available = state.products.filter(p => Number(p.qty) > 0);
+    const catalog = Array.isArray(state.products) ? state.products : [];
     if (currentCategory !== 'all') {
         const selectedKey = normalizeStoreCategory(currentCategory);
-        return available.filter(p => normalizeStoreCategory(p.category) === selectedKey);
+        return catalog.filter(p => normalizeStoreCategory(p.category) === selectedKey);
     }
     // Registered customers can browse the full catalog; visitors see featured products only.
     const isCustomer = Boolean(state.session && state.session.role === 'customer');
-    return isCustomer ? available : getFeaturedProducts();
+    return isCustomer ? catalog : getFeaturedProducts();
 }
 function updateShopSectionHeading() {
     const title = document.getElementById('featured-products-title');
@@ -2369,7 +2368,7 @@ function renderShopHTML(list) {
         const promoPrice = effectiveProductPrice(p);
         const isPromo = promoPrice < Number(p.price);
         const isWish = state.wishlist.includes(p.id);
-        const isOutOfStock = Number(p.qty) <= 0;
+        const isOutOfStock = variants.every(variant => Number(variant.qty) <= 0);
         const stockLabel = state.currentLang === 'fr' ? 'Rupture de stock' : 'نفدت الكمية';
         const variantBadge = variants.length > 1
             ? `<span class="product-variant-count">${state.currentLang === 'fr' ? variants.length + ' modèles' : variants.length + ' أشكال'}</span>`
