@@ -750,7 +750,7 @@ async function createCustomerOrder(request, body, env) {
     success: true,
     order: orders[0],
     customer: safeCustomer(refreshedCustomers[0]),
-    pointsRedeemed: 0
+    pointsRedeemed: useLoyaltyPoints ? 200 : 0
   });
 }
 
