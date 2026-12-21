@@ -205,13 +205,14 @@ function base64UrlDecode(value) {
   return Uint8Array.from(binary, c => c.charCodeAt(0));
 }
 
-async function signCustomerToken(customerId, env) {
+async function signCustomerToken(customerId, env, passwordSessionVersion = null) {
   const secret = env.CUSTOMER_SESSION_SECRET;
 
   if (!secret) throw new Error("CUSTOMER_SESSION_SECRET is missing");
 
   const payload = {
     sub: String(customerId),
+    ...(passwordSessionVersion ? { psv: String(passwordSessionVersion) } : {}),
     exp: Math.floor(Date.now() / 1000) + (90 * 24 * 60 * 60)
   };
 
@@ -423,7 +424,20 @@ async function verifyFirebaseAdmin(request, env) {
 
 async function requireCustomer(request, env) {
   const token = await getBearerToken(request);
-  return await verifyCustomerToken(token, env);
+  const session = await verifyCustomerToken(token, env);
+  if (!session) return null;
+
+  // A password reset rotates this database-backed version, revoking every
+  // older customer token without affecting other customers' sessions.
+  const rows = await dbRequest(
+    env,
+    "customers?select=id,isBlocked,passwordSessionVersion&id=eq." +
+      encodeURIComponent(session.sub) + "&limit=1"
+  );
+  const customer = rows?.[0];
+  if (!customer || customer.isBlocked === true) return null;
+  if ((customer.passwordSessionVersion || null) !== (session.psv || null)) return null;
+  return session;
 }
 
 /* ---------------- CUSTOMER LOGIN ---------------- */
@@ -445,7 +459,7 @@ async function customerLogin(request, body, env) {
       body: JSON.stringify({ password: customer.password })
     });
   }
-  const token = await signCustomerToken(customer.id, env);
+  const token = await signCustomerToken(customer.id, env, customer.passwordSessionVersion || null);
   return json({ success: true, customer: safeCustomer(customer), token });
 }
 
@@ -460,14 +474,14 @@ async function customerRefreshSession(request, env) {
 
   const rows = await dbRequest(
     env,
-    "customers?select=id,isBlocked&id=eq." + encodeURIComponent(session.sub) + "&limit=1"
+    "customers?select=id,isBlocked,passwordSessionVersion&id=eq." + encodeURIComponent(session.sub) + "&limit=1"
   );
   const customer = rows?.[0];
   if (!customer || customer.isBlocked === true) {
     return fail("الحساب غير متاح. يرجى تسجيل الدخول مجدداً.", 403);
   }
 
-  const token = await signCustomerToken(customer.id, env);
+  const token = await signCustomerToken(customer.id, env, customer.passwordSessionVersion || null);
   return json({ success: true, token });
 }
 
@@ -826,7 +840,7 @@ async function customerRegister(request, body, env) {
     return fail("تعذر إنشاء الحساب.", 500);
   }
 
-  const token = await signCustomerToken(created.id, env);
+  const token = await signCustomerToken(created.id, env, created.passwordSessionVersion || null);
 
   return json({
     success: true,
@@ -848,7 +862,10 @@ async function customerResetPassword(request, body, env) {
   const pinVerification = await verifyStoredSecret(customer.recoveryPin, recoveryPin, env);
   if (!pinVerification.valid) return fail("رقم الهاتف أو رمز الاسترجاع غير صحيح.", 401);
   if (customer.isBlocked === true) return fail("هذا الحساب محظور.", 403);
-  const patch = { password: await pbkdf2Hash(password, null, 100000, env) };
+  const patch = {
+    password: await pbkdf2Hash(password, null, 100000, env),
+    passwordSessionVersion: crypto.randomUUID()
+  };
   if (pinVerification.needsUpgrade) patch.recoveryPin = await pbkdf2Hash(recoveryPin, null, 100000, env);
   await dbRequest(env, "customers?id=eq." + encodeURIComponent(customer.id), {
     method: "PATCH", headers: { "Prefer": "return=minimal" }, body: JSON.stringify(patch)
@@ -1400,6 +1417,21 @@ async function adminMutation(action, body, env) {
       }
       if (!Object.keys(patch).length) return fail("لا توجد تغييرات.");
       await patchRow(env, "customers", id, patch);
+      return json({ success: true });
+    }
+    case "adminResetCustomerPassword": {
+      const id = positiveId(body.id, "customer id");
+      const password = String(body.password || "");
+      if (password.length < 10 || password.length > 128) return fail("Temporary password must be 10-128 characters.");
+      const rows = await dbRequest(env, "customers?select=id&id=eq." + encodeURIComponent(id) + "&limit=1");
+      if (!Array.isArray(rows) || !rows.length) return fail("Customer account not found.", 404);
+      const passwordHash = await pbkdf2Hash(password, null, 100000, env);
+      await dbRequest(env, "customers?id=eq." + encodeURIComponent(id), {
+        method: "PATCH",
+        headers: { "Prefer": "return=minimal" },
+        body: JSON.stringify({ password: passwordHash, passwordSessionVersion: crypto.randomUUID() })
+      });
+      console.info("Administrator reset customer password", { customerId: id });
       return json({ success: true });
     }
     case "adminDeleteCustomer": {
@@ -2159,6 +2191,7 @@ async function handleRequest(request, env) {
         case "adminUpsertProduct":
         case "adminDeleteProduct":
         case "adminSetCustomerFlags":
+        case "adminResetCustomerPassword":
         case "adminDeleteCustomer":
         case "adminReplyMessage":
         case "adminDeleteMessage":
