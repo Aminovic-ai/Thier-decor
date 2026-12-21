@@ -1402,6 +1402,21 @@ async function adminMutation(action, body, env) {
       await patchRow(env, "customers", id, patch);
       return json({ success: true });
     }
+    case "adminResetCustomerPassword": {
+      const id = positiveId(body.id, "customer id");
+      const password = String(body.password || "");
+      if (password.length < 10 || password.length > 128) return fail("Temporary password must be 10-128 characters.");
+      const rows = await dbRequest(env, "customers?select=id&id=eq." + encodeURIComponent(id) + "&limit=1");
+      if (!Array.isArray(rows) || !rows.length) return fail("Customer account not found.", 404);
+      const passwordHash = await pbkdf2Hash(password, null, 100000, env);
+      await dbRequest(env, "customers?id=eq." + encodeURIComponent(id), {
+        method: "PATCH",
+        headers: { "Prefer": "return=minimal" },
+        body: JSON.stringify({ password: passwordHash })
+      });
+      console.info("Administrator reset customer password", { customerId: id });
+      return json({ success: true });
+    }
     case "adminDeleteCustomer": {
       const id = positiveId(body.id, "معرّف الزبون");
       const linkedOrders = await dbRequest(env, "orders?select=id&customerId=eq." + encodeURIComponent(id) + "&limit=1");
