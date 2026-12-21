@@ -166,17 +166,26 @@ test("guest catalog reads only the server-selected featured products and omits p
 });
 
 test("full catalog requires a valid customer session and is always private no-store", async () => {
-  let calls = 0;
-  await withFetch(async () => {
-    calls++;
-    return new Response(JSON.stringify([{ id: 11, name: "Moule", price: 500, qty: 2 }]), { status: 200 });
+  const calls = [];
+  await withFetch(async input => {
+    const url = new URL(String(input));
+    calls.push(url);
+    if (url.pathname.endsWith("/rest/v1/customers")) {
+      return new Response(JSON.stringify([{
+        id: "customer-1", isBlocked: false, passwordSessionVersion: null
+      }]), { status: 200 });
+    }
+    if (url.pathname.endsWith("/rest/v1/products")) {
+      return new Response(JSON.stringify([{ id: 11, name: "Moule", price: 500, qty: 2 }]), { status: 200 });
+    }
+    throw new Error("Unexpected Supabase request: " + url);
   }, async () => {
     const guestResponse = await worker.fetch(new Request("https://api.example/public/catalog?all=1", {
       headers: { Origin: origin }
     }), env);
     assert.equal(guestResponse.status, 401);
     assert.match(guestResponse.headers.get("Cache-Control") || "", /no-store/);
-    assert.equal(calls, 0);
+    assert.equal(calls.length, 0);
 
     const token = await customerToken();
     const customerResponse = await worker.fetch(new Request("https://api.example/public/catalog?all=1", {
@@ -185,7 +194,13 @@ test("full catalog requires a valid customer session and is always private no-st
     assert.equal(customerResponse.status, 200);
     assert.match(customerResponse.headers.get("Cache-Control") || "", /private/);
     assert.match(customerResponse.headers.get("Cache-Control") || "", /no-store/);
-    assert.equal(calls, 1);
+    assert.equal(calls.length, 2);
+    const customerCall = calls.find(url => url.pathname.endsWith("/rest/v1/customers"));
+    const productsCall = calls.find(url => url.pathname.endsWith("/rest/v1/products"));
+    assert.ok(customerCall);
+    assert.equal(customerCall.searchParams.get("select"), "id,isBlocked,passwordSessionVersion");
+    assert.equal(customerCall.searchParams.get("id"), "eq.customer-1");
+    assert.ok(productsCall);
   });
 });
 
@@ -195,11 +210,19 @@ test("customer catalog pagination is bounded, ordered, private, and excludes pri
   await withFetch(async input => {
     const url = new URL(String(input));
     calls.push(url);
-    return new Response(JSON.stringify([
-      { id: 41, name: "Produit 41", price: 100, qty: 2, image_urls: [] },
-      { id: 42, name: "Produit 42", price: 120, qty: 1, image_urls: [] },
-      { id: 43, name: "Produit 43", price: 90, qty: 3, image_urls: [] }
-    ]), { status: 200 });
+    if (url.pathname.endsWith("/rest/v1/customers")) {
+      return new Response(JSON.stringify([{
+        id: "customer-1", isBlocked: false, passwordSessionVersion: null
+      }]), { status: 200 });
+    }
+    if (url.pathname.endsWith("/rest/v1/products")) {
+      return new Response(JSON.stringify([
+        { id: 41, name: "Produit 41", price: 100, qty: 2, image_urls: [] },
+        { id: 42, name: "Produit 42", price: 120, qty: 1, image_urls: [] },
+        { id: 43, name: "Produit 43", price: 90, qty: 3, image_urls: [] }
+      ]), { status: 200 });
+    }
+    throw new Error("Unexpected Supabase request: " + url);
   }, async () => {
     const token = await customerToken();
     const response = await worker.fetch(new Request(
@@ -212,12 +235,18 @@ test("customer catalog pagination is bounded, ordered, private, and excludes pri
     const body = await response.json();
     assert.deepEqual(body.products.map(product => product.id), [41, 42]);
     assert.deepEqual(body.pagination, { limit: 2, offset: 40, hasMore: true, nextOffset: 42 });
-    assert.equal(calls.length, 1);
-    assert.equal(calls[0].searchParams.get("limit"), "3");
-    assert.equal(calls[0].searchParams.get("offset"), "40");
-    assert.equal(calls[0].searchParams.get("order"), "id.asc");
-    assert.ok(!calls[0].searchParams.get("select").split(",").includes("cost"));
-    assert.ok(!calls[0].searchParams.get("select").split(",").includes("images"));
+    assert.equal(calls.length, 2);
+    const customerCall = calls.find(url => url.pathname.endsWith("/rest/v1/customers"));
+    const productsCall = calls.find(url => url.pathname.endsWith("/rest/v1/products"));
+    assert.ok(customerCall);
+    assert.equal(customerCall.searchParams.get("select"), "id,isBlocked,passwordSessionVersion");
+    assert.equal(customerCall.searchParams.get("id"), "eq.customer-1");
+    assert.ok(productsCall);
+    assert.equal(productsCall.searchParams.get("limit"), "3");
+    assert.equal(productsCall.searchParams.get("offset"), "40");
+    assert.equal(productsCall.searchParams.get("order"), "id.asc");
+    assert.ok(!productsCall.searchParams.get("select").split(",").includes("cost"));
+    assert.ok(!productsCall.searchParams.get("select").split(",").includes("images"));
   });
 });
 
