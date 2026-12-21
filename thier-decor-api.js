@@ -2174,6 +2174,7 @@ async function handleRequest(request, env) {
         case "adminUpsertProduct":
         case "adminDeleteProduct":
         case "adminSetCustomerFlags":
+        case "adminResetCustomerPassword":
         case "adminDeleteCustomer":
         case "adminReplyMessage":
         case "adminDeleteMessage":
